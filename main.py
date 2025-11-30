@@ -10,7 +10,7 @@ import os
 
 load_dotenv()
 
-BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
+BASE_URL = os.getenv("ZEITCONNECT_URL", "http://localhost:8000")
 DEBUG = os.getenv("DEBUG", "True").lower() == "true"
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
 

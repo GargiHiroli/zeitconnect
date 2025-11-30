@@ -1,10 +1,12 @@
 """
 Dummy data loader for ZeitConnect
-Run this script to populate the database with sample data for testing and development
+Contains sample data and loader functions for testing and development
 """
 
 from datetime import datetime, timedelta
 import random
+import requests
+import time
 
 # Sample news sources
 DUMMY_SOURCES = [
@@ -271,24 +273,24 @@ DUMMY_WORKSPACES = [
     }
 ]
 
-def load_dummy_data():
+
+def load_dummy_data(base_url: str):
     """
     Load all dummy data into the ZeitConnect system
-    This should be called after the app starts
+    
+    Args:
+        base_url: The base URL of the API (e.g., 'http://localhost:8000' or 'https://zeitconnect.onrender.com')
     """
-    import requests
-    import time
+    api_url = f"{base_url}/api"
     
-    BASE_URL = "http://localhost:8000/api"
-    
-    print("🚀 Loading dummy data into ZeitConnect...")
+    print(f"🚀 Loading dummy data into ZeitConnect at {base_url}...")
     
     # Load sources
     print("\n📡 Creating news sources...")
     source_ids = []
     for source in DUMMY_SOURCES:
         try:
-            response = requests.post(f"{BASE_URL}/sources", json=source)
+            response = requests.post(f"{api_url}/sources", json=source)
             if response.status_code == 200:
                 source_id = response.json()["id"]
                 source_ids.append(source_id)
@@ -304,11 +306,11 @@ def load_dummy_data():
         try:
             article_data = {
                 **article,
-                "source_id": source_ids[i % len(source_ids)],
+                "source_id": source_ids[i % len(source_ids)] if source_ids else "default-source",
                 "url": str(article["url"]),
                 "published_at": article["published_at"].isoformat()
             }
-            response = requests.post(f"{BASE_URL}/ingest", json=article_data)
+            response = requests.post(f"{api_url}/ingest", json=article_data)
             if response.status_code == 200:
                 article_id = response.json()["id"]
                 article_ids.append(article_id)
@@ -321,7 +323,7 @@ def load_dummy_data():
     print("\n🤖 Generating AI summaries...")
     for article_id in article_ids[:8]:  # Summarize first 8 articles
         try:
-            response = requests.post(f"{BASE_URL}/summarize/{article_id}")
+            response = requests.post(f"{api_url}/summarize/{article_id}")
             if response.status_code == 200:
                 print(f"  ✓ Summarized article {article_id[:8]}")
             time.sleep(0.1)
@@ -333,7 +335,7 @@ def load_dummy_data():
     workspace_ids = []
     for workspace in DUMMY_WORKSPACES:
         try:
-            response = requests.post(f"{BASE_URL}/workspaces", json=workspace)
+            response = requests.post(f"{api_url}/workspaces", json=workspace)
             if response.status_code == 200:
                 workspace_id = response.json()["id"]
                 workspace_ids.append(workspace_id)
@@ -352,7 +354,7 @@ def load_dummy_data():
                     "user_id": random.choice(DUMMY_USERS)["id"],
                     "content": random.choice(DUMMY_ANNOTATIONS)
                 }
-                response = requests.post(f"{BASE_URL}/annotations", json=annotation)
+                response = requests.post(f"{api_url}/annotations", json=annotation)
                 if response.status_code == 200:
                     print(f"  ✓ Added annotation to article {article_id[:8]}")
                 time.sleep(0.1)
@@ -369,7 +371,7 @@ def load_dummy_data():
                     "user_id": random.choice(DUMMY_USERS)["id"],
                     "content": random.choice(DUMMY_NOTES)
                 }
-                response = requests.post(f"{BASE_URL}/notes", json=note)
+                response = requests.post(f"{api_url}/notes", json=note)
                 if response.status_code == 200:
                     print(f"  ✓ Added note to article {article_id[:8]}")
                 time.sleep(0.1)
@@ -384,10 +386,4 @@ def load_dummy_data():
     print(f"  • Summaries: ~{len(article_ids[:8])}")
     print(f"  • Annotations: ~{len(article_ids[:6]) * 2}")
     print(f"  • Notes: ~{len(article_ids[:6]) * 1.5}")
-    print(f"\n🌐 Visit http://localhost:8000/docs to explore the API")
-
-if __name__ == "__main__":
-    print("⏳ Waiting 3 seconds for server to start...")
-    import time
-    time.sleep(3)
-    load_dummy_data()
+    print(f"\n🌐 Visit {base_url}/docs to explore the API")
